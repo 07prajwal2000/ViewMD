@@ -35,6 +35,7 @@ const BINARY_EXTENSIONS = new Set([
   'webp',
   'ico',
   'bmp',
+  'avif',
   'svgz',
   'mp4',
   'webm',

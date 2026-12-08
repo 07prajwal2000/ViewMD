@@ -14,11 +14,13 @@ import {
   Trash2,
   Presentation,
   Copy,
+  Image as ImageIcon,
 } from 'lucide-react';
 import type { FileEntry } from '../../types/fileSystem';
 import { useTabs } from '../../context/TabsContext';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { getCopyPath } from '../../services/fileSystem/fileAccess';
+import { isImageFile } from '../../plugins/image/utils';
 
 interface FileTreeNodeProps {
   entry: FileEntry;
@@ -122,6 +124,9 @@ export const FileTreeNode: React.FC<FileTreeNodeProps> = ({
   };
 
   const getFileIcon = (name: string) => {
+    if (isImageFile(name)) {
+      return <ImageIcon className="w-3.5 h-3.5 text-emerald-500 shrink-0" />;
+    }
     const ext = name.split('.').pop()?.toLowerCase();
     switch (ext) {
       case 'md':

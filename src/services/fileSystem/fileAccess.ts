@@ -30,11 +30,12 @@ export async function openFilePicker(): Promise<FileSystemFileHandle[] | null> {
       multiple: true,
       types: [
         {
-          description: 'All Supported Files (*.mdp, *.deck, *.md, *.txt, *.pdf)',
+          description: 'All Supported Files (*.mdp, *.deck, *.md, *.txt, *.pdf, Images)',
           accept: {
             'text/markdown': ['.mdp', '.deck', '.md', '.markdown', '.mdown', '.mkd'],
             'text/plain': ['.mdp', '.deck', '.txt'],
             'application/pdf': ['.pdf'],
+            'image/*': ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.bmp', '.ico', '.avif'],
           },
         },
         {
@@ -60,6 +61,12 @@ export async function openFilePicker(): Promise<FileSystemFileHandle[] | null> {
           description: 'PDF Documents (*.pdf)',
           accept: {
             'application/pdf': ['.pdf'],
+          },
+        },
+        {
+          description: 'Images (*.png, *.jpg, *.jpeg, *.gif, *.webp, *.svg, *.bmp, *.ico, *.avif)',
+          accept: {
+            'image/*': ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.bmp', '.ico', '.avif'],
           },
         },
       ],

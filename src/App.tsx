@@ -83,8 +83,8 @@ export const App: React.FC = () => {
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
   }, []);
 
   // Ctrl+W / Cmd+W closes the active tab; with no tab open it falls through and closes the window.
@@ -101,8 +101,8 @@ export const App: React.FC = () => {
       closeTab(tab.id, pane);
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
   }, [isSplitView, focusedPane, activePrimaryTab, activeSecondaryTab, closeTab]);
 
   const renderViewer = (tab: TabItem | undefined, pane: PaneType) => {
