@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { X, FileText, File, FileCode, Pin, Columns2, ArrowRight, ArrowLeft, XCircle, XSquare, Presentation, Save, Copy } from 'lucide-react';
+import { X, FileText, File, FileCode, Pin, Columns2, ArrowRight, ArrowLeft, XCircle, XSquare, Presentation, Save, Copy, Image as ImageIcon } from 'lucide-react';
 import { useTabs, type PaneType } from '../../context/TabsContext';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { getCopyPath } from '../../services/fileSystem/fileAccess';
+import { isImageFile } from '../../plugins/image/utils';
 import type { TabItem } from '../../types/plugin';
 
 interface TabBarProps {
@@ -39,6 +40,9 @@ export const TabBar: React.FC<TabBarProps> = ({ pane = 'primary' }) => {
   const getTabIcon = (name: string) => {
     if (name.endsWith('.pdf')) {
       return <File className="w-3.5 h-3.5 text-rose-500 shrink-0" />;
+    }
+    if (isImageFile(name)) {
+      return <ImageIcon className="w-3.5 h-3.5 text-emerald-500 shrink-0" />;
     }
     const ext = name.split('.').pop()?.toLowerCase();
     if (ext === 'mdp' || ext === 'deck') {

@@ -1,6 +1,7 @@
 import { pluginRegistry } from './registry';
 import { markdownPlugin } from './markdown';
 import { pdfPlugin } from './pdf';
+import { imagePlugin } from './image';
 import { plaintextPlugin } from './plaintext';
 import { presentationPlugin } from './presentation';
 
@@ -14,7 +15,10 @@ export function initializePlugins(): void {
   // Register PDF plugin for .pdf
   pluginRegistry.register(pdfPlugin);
 
-  // Register Plaintext plugin as default fallback for all non-markdown/non-pdf files
+  // Register Image plugin for .png, .jpg, .svg, .webp, etc.
+  pluginRegistry.register(imagePlugin);
+
+  // Register Plaintext plugin as default fallback for all other files
   pluginRegistry.register(plaintextPlugin, true);
 }
 

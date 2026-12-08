@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useCallback, useEffect, use
 import type { TabItem } from '../types/plugin';
 import type { FileEntry } from '../types/fileSystem';
 import { pluginRegistry } from '../plugins';
+import { isSvgFile } from '../plugins/image/utils';
 import {
   readFileAsText,
   readFileAsBlob,
@@ -171,7 +172,7 @@ export const TabsProvider: React.FC<{ children: React.ReactNode }> = ({ children
             const plugin = pluginRegistry.getForFile(resolved.fileHandle.name);
             let content: string | Blob = '';
 
-            if (plugin.id === 'pdf') {
+            if (plugin.id === 'pdf' || (plugin.id === 'image' && !isSvgFile(resolved.fileHandle.name))) {
               content = await readFileAsBlob(resolved.fileHandle);
             } else {
               content = await readFileAsText(resolved.fileHandle);
@@ -299,7 +300,7 @@ export const TabsProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } else if (entry.isLocal) {
           content = getLocalFileContent(entry.path) ?? entry.content ?? '';
         } else if (entry.fileHandle) {
-          if (plugin.id === 'pdf') {
+          if (plugin.id === 'pdf' || (plugin.id === 'image' && !isSvgFile(entry.name))) {
             content = await readFileAsBlob(entry.fileHandle);
           } else {
             content = await readFileAsText(entry.fileHandle);

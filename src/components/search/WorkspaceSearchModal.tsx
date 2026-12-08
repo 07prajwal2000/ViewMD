@@ -12,10 +12,12 @@ import {
   CaseSensitive,
   Regex as RegexIcon,
   Presentation,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { useSearch } from '../../context/SearchContext';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { useTabs } from '../../context/TabsContext';
+import { isImageFile } from '../../plugins/image/utils';
 import type { FileEntry } from '../../types/fileSystem';
 import {
   flattenFileTree,
@@ -70,6 +72,9 @@ const FuzzyHighlight: React.FC<{
  * Returns an appropriate icon based on file extension.
  */
 function getFileIcon(fileName: string) {
+  if (isImageFile(fileName)) {
+    return <ImageIcon className="w-4 h-4 text-emerald-500 shrink-0" />;
+  }
   const ext = fileName.split('.').pop()?.toLowerCase();
   switch (ext) {
     case 'md':
