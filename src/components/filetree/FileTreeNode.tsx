@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   ChevronRight,
   ChevronDown,
@@ -25,32 +25,46 @@ import { isImageFile } from '../../plugins/image/utils';
 interface FileTreeNodeProps {
   entry: FileEntry;
   depth?: number;
+  expandedPaths: Set<string>;
+  onToggleFolder: (folderPath: string, forceOpen?: boolean) => void;
+  focusedFileId?: string;
   onNewPrompt: (type: 'file' | 'folder', dirHandle: FileSystemDirectoryHandle) => void;
 }
 
 export const FileTreeNode: React.FC<FileTreeNodeProps> = ({
   entry,
   depth = 0,
+  expandedPaths,
+  onToggleFolder,
+  focusedFileId,
   onNewPrompt,
 }) => {
-  const [isOpen, setIsOpen] = useState(false);
   const [menuPos, setMenuPos] = useState<{ x: number; y: number } | null>(null);
   const [isRenaming, setIsRenaming] = useState(false);
   const [renameValue, setRenameValue] = useState(entry.name);
   const [isDragOver, setIsDragOver] = useState(false);
+  const rowRef = useRef<HTMLDivElement>(null);
 
   const { openFile, activePrimaryTabId, activeSecondaryTabId, closeTab } = useTabs();
   const { deleteNode, renameNode, moveNode, fileTree, currentDirectory } = useWorkspace();
 
   const isDirectory = entry.kind === 'directory';
+  const isOpen = isDirectory && expandedPaths.has(entry.path);
   const isSelected = !isDirectory && (activePrimaryTabId === entry.id || activeSecondaryTabId === entry.id);
+  const isFocusedFile = !isDirectory && focusedFileId === entry.id;
   // Only disk-backed entries have a handle (LocalStorage projects don't)
   const fsHandle = entry.handle ?? entry.fileHandle ?? entry.dirHandle;
+
+  useEffect(() => {
+    if (isFocusedFile) {
+      rowRef.current?.scrollIntoView?.({ block: 'nearest' });
+    }
+  }, [isFocusedFile]);
 
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (isDirectory) {
-      setIsOpen(!isOpen);
+      onToggleFolder(entry.path);
     } else {
       openFile(entry);
     }
@@ -153,6 +167,7 @@ export const FileTreeNode: React.FC<FileTreeNodeProps> = ({
   return (
     <div className="select-none text-xs">
       <div
+        ref={rowRef}
         draggable={!isRenaming}
         onDragStart={handleDragStart}
         onDragOver={(e) => {
@@ -234,7 +249,7 @@ export const FileTreeNode: React.FC<FileTreeNodeProps> = ({
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    setIsOpen(true);
+                    onToggleFolder(entry.path, true);
                     onNewPrompt('file', entry.dirHandle!);
                   }}
                   className="p-0.5 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-200/50 dark:hover:bg-gray-700/50 rounded cursor-pointer"
@@ -247,7 +262,7 @@ export const FileTreeNode: React.FC<FileTreeNodeProps> = ({
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    setIsOpen(true);
+                    onToggleFolder(entry.path, true);
                     onNewPrompt('folder', entry.dirHandle!);
                   }}
                   className="p-0.5 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-200/50 dark:hover:bg-gray-700/50 rounded cursor-pointer"
@@ -339,6 +354,9 @@ export const FileTreeNode: React.FC<FileTreeNodeProps> = ({
               key={child.id}
               entry={child}
               depth={depth + 1}
+              expandedPaths={expandedPaths}
+              onToggleFolder={onToggleFolder}
+              focusedFileId={focusedFileId}
               onNewPrompt={onNewPrompt}
             />
           ))}

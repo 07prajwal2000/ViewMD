@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   FolderOpen,
   FilePlus,
@@ -13,6 +13,11 @@ import { useWorkspace } from '../../context/WorkspaceContext';
 import { useTabs } from '../../context/TabsContext';
 import { useSearch } from '../../context/SearchContext';
 import { FileTreeNode } from './FileTreeNode';
+import {
+  hasMultipleFiles,
+  getAncestorFolderPaths,
+  treeContainsFileId,
+} from './fileTreeReveal';
 
 export const FileTree: React.FC = () => {
   const {
@@ -30,7 +35,7 @@ export const FileTree: React.FC = () => {
     createLocalProject,
   } = useWorkspace();
 
-  const { openFile, createNewInMemoryFile } = useTabs();
+  const { openFile, createNewInMemoryFile, activeTab } = useTabs();
   const { openSearch } = useSearch();
 
   const [isCreatingFile, setIsCreatingFile] = useState(false);
@@ -38,6 +43,78 @@ export const FileTree: React.FC = () => {
   const [newItemName, setNewItemName] = useState('');
   const [targetDir, setTargetDir] = useState<FileSystemDirectoryHandle | undefined>(undefined);
   const [isRootDragOver, setIsRootDragOver] = useState(false);
+
+  const hasOpenedFolder = Boolean(currentDirectory || isLocalWorkspace);
+  const canAutoReveal = useMemo(
+    () => hasOpenedFolder && hasMultipleFiles(fileTree),
+    [hasOpenedFolder, fileTree]
+  );
+  const workspaceKey = isLocalWorkspace
+    ? `local:${directoryName ?? ''}`
+    : `fs:${directoryName ?? ''}`;
+
+  const [expandedState, setExpandedState] = useState<{
+    workspaceKey: string;
+    paths: Set<string>;
+    lastRevealedTabId: string | null;
+  }>(() => ({
+    workspaceKey,
+    paths: new Set(),
+    lastRevealedTabId: null,
+  }));
+
+  // Reset expansion state when switching workspaces, and auto-expand ancestor
+  // folders when switching to a workspace file tab (if folder has > 1 files).
+  let currentPaths = expandedState.workspaceKey === workspaceKey ? expandedState.paths : new Set<string>();
+  const lastRevealedTabId =
+    expandedState.workspaceKey === workspaceKey ? expandedState.lastRevealedTabId : null;
+
+  const revealTabId =
+    canAutoReveal && activeTab && treeContainsFileId(fileTree, activeTab.id)
+      ? activeTab.id
+      : null;
+
+  if (
+    expandedState.workspaceKey !== workspaceKey ||
+    (revealTabId !== null && revealTabId !== lastRevealedTabId)
+  ) {
+    const nextPaths = new Set(currentPaths);
+    if (revealTabId !== null && activeTab) {
+      for (const ancestor of getAncestorFolderPaths(activeTab.path)) {
+        nextPaths.add(ancestor);
+      }
+    }
+    currentPaths = nextPaths;
+    setExpandedState({
+      workspaceKey,
+      paths: nextPaths,
+      lastRevealedTabId: revealTabId ?? lastRevealedTabId,
+    });
+  }
+
+  const expandedPaths = currentPaths;
+
+  const handleToggleFolder = (folderPath: string, forceOpen?: boolean) => {
+    setExpandedState((prev) => {
+      const basePaths = prev.workspaceKey === workspaceKey ? prev.paths : new Set<string>();
+      const isCurrentlyOpen = basePaths.has(folderPath);
+      const shouldOpen = forceOpen !== undefined ? forceOpen : !isCurrentlyOpen;
+      if (shouldOpen === isCurrentlyOpen && prev.workspaceKey === workspaceKey) {
+        return prev;
+      }
+      const nextPaths = new Set(basePaths);
+      if (shouldOpen) {
+        nextPaths.add(folderPath);
+      } else {
+        nextPaths.delete(folderPath);
+      }
+      return {
+        workspaceKey,
+        paths: nextPaths,
+        lastRevealedTabId: prev.workspaceKey === workspaceKey ? prev.lastRevealedTabId : null,
+      };
+    });
+  };
 
   const handleCreatePrompt = (
     type: 'file' | 'folder',
@@ -298,6 +375,9 @@ export const FileTree: React.FC = () => {
               key={entry.id}
               entry={entry}
               depth={0}
+              expandedPaths={expandedPaths}
+              onToggleFolder={handleToggleFolder}
+              focusedFileId={canAutoReveal ? activeTab?.id : undefined}
               onNewPrompt={(type, dir) => handleCreatePrompt(type, dir)}
             />
           ))
