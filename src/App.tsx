@@ -25,6 +25,7 @@ export const App: React.FC = () => {
     updateTabContent,
     saveActiveFile,
     closeTab,
+    cycleTab,
     moveTabToPane,
     focusedPane,
     setFocusedPane,
@@ -104,6 +105,21 @@ export const App: React.FC = () => {
     window.addEventListener('keydown', handleKeyDown, true);
     return () => window.removeEventListener('keydown', handleKeyDown, true);
   }, [isSplitView, focusedPane, activePrimaryTab, activeSecondaryTab, closeTab]);
+
+  // Ctrl+Tab / Ctrl+Shift+Tab cycles through tabs in the active pane (Chrome-style).
+  // Works in the installed PWA window: regular browser tabs reserve Ctrl+Tab.
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (!e.ctrlKey || e.altKey || e.metaKey || e.key !== 'Tab') return;
+      e.preventDefault();
+      e.stopPropagation();
+      const pane: PaneType = isSplitView ? focusedPane : 'primary';
+      cycleTab(e.shiftKey ? 'prev' : 'next', pane);
+    };
+
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [isSplitView, focusedPane, cycleTab]);
 
   const renderViewer = (tab: TabItem | undefined, pane: PaneType) => {
     if (!tab) {

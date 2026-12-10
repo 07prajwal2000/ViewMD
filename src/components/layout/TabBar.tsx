@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { X, FileText, File, FileCode, Pin, Columns2, ArrowRight, ArrowLeft, XCircle, XSquare, Presentation, Save, Copy, Image as ImageIcon } from 'lucide-react';
 import { useTabs, type PaneType } from '../../context/TabsContext';
 import { useWorkspace } from '../../context/WorkspaceContext';
@@ -36,6 +36,11 @@ export const TabBar: React.FC<TabBarProps> = ({ pane = 'primary' }) => {
 
   const tabs = pane === 'primary' ? primaryTabs : secondaryTabs;
   const currentActiveId = pane === 'primary' ? activePrimaryTabId : activeSecondaryTabId;
+  const activeTabRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    activeTabRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [currentActiveId]);
 
   const getTabIcon = (name: string) => {
     if (name.endsWith('.pdf')) {
@@ -119,6 +124,7 @@ export const TabBar: React.FC<TabBarProps> = ({ pane = 'primary' }) => {
             return (
               <div
                 key={tab.id}
+                ref={isActive ? activeTabRef : undefined}
                 draggable
                 onDragStart={(e) => handleDragStart(e, tab, index)}
                 onDragOver={handleDragOver}

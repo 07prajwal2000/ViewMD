@@ -20,6 +20,7 @@ import {
 } from '../services/storage/localProjects';
 import { useWorkspace } from './WorkspaceContext';
 import { resolveTargetPane } from './resolveTargetPane';
+import { getCycledTabId, type CycleDirection } from './cycleTab';
 
 export type PaneType = 'primary' | 'secondary';
 
@@ -39,6 +40,7 @@ interface TabsContextType {
   closeOthers: (tabId: string, pane: PaneType) => void;
   closeAll: (pane: PaneType) => void;
   setActiveTabId: (tabId: string, pane: PaneType) => void;
+  cycleTab: (direction: CycleDirection, targetPane?: PaneType) => void;
   toggleSplitView: () => void;
   openToSide: (tabId: string, fromPane: PaneType) => void;
   moveTabToPane: (tabId: string, fromPane: PaneType, toPane: PaneType) => void;
@@ -564,6 +566,26 @@ Add your slides here with standard Markdown, layout directives, or code!
     setFocusedPane(pane);
   }, []);
 
+  const cycleTab = useCallback(
+    (direction: CycleDirection, targetPane?: PaneType) => {
+      const effectivePane = resolveTargetPane(targetPane, isSplitView, focusedPane);
+      const tabs = effectivePane === 'secondary' ? secondaryTabs : primaryTabs;
+      const activeId = effectivePane === 'secondary' ? activeSecondaryTabId : activePrimaryTabId;
+      const nextId = getCycledTabId(tabs, activeId, direction);
+      if (!nextId) return;
+      setActiveTabId(nextId, effectivePane);
+    },
+    [
+      isSplitView,
+      focusedPane,
+      primaryTabs,
+      secondaryTabs,
+      activePrimaryTabId,
+      activeSecondaryTabId,
+      setActiveTabId,
+    ]
+  );
+
   const togglePinTab = useCallback((tabId: string, pane: PaneType) => {
     const isPrimary = pane === 'primary';
     const setTabs = isPrimary ? setPrimaryTabs : setSecondaryTabs;
@@ -833,6 +855,7 @@ Add your slides here with standard Markdown, layout directives, or code!
         closeOthers,
         closeAll,
         setActiveTabId,
+        cycleTab,
         toggleSplitView,
         openToSide,
         moveTabToPane,
