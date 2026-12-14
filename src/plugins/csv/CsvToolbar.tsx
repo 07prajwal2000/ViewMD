@@ -1,33 +1,46 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Edit3, Columns, Eye, Save, Table2, AlertTriangle } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Edit3, Columns, Eye, Save, Table2, AlertTriangle, Loader2 } from 'lucide-react';
 import type { ViewerHeaderActionProps } from '../../types/plugin';
-import { parseCsv, type CsvViewMode } from './parser';
+import type { CsvViewMode } from './parser';
 import { getStoredCsvViewMode, setStoredCsvViewMode } from './utils';
+
+export interface CsvStatsEventDetail {
+  tabId: string;
+  isValid: boolean;
+  isStreaming: boolean;
+  progress: number;
+  rowCount: number;
+  colCount: number;
+}
 
 export const CsvToolbar: React.FC<ViewerHeaderActionProps> = ({ tab, onSave }) => {
   const [currentMode, setCurrentMode] = useState<CsvViewMode>(getStoredCsvViewMode);
+  const [stats, setStats] = useState<CsvStatsEventDetail | null>(null);
 
   useEffect(() => {
-    const handler = (e: Event) => {
+    const modeHandler = (e: Event) => {
       const customEvent = e as CustomEvent<CsvViewMode>;
       if (customEvent.detail) {
         setCurrentMode(customEvent.detail);
       }
     };
 
-    window.addEventListener('viewmd:csv-viewmode-change', handler);
-    return () => window.removeEventListener('viewmd:csv-viewmode-change', handler);
-  }, []);
-
-  const rawText = typeof tab.content === 'string' ? tab.content : '';
-  const summary = useMemo(() => {
-    const parsed = parseCsv(rawText);
-    return {
-      isValid: parsed.isValid,
-      rowCount: parsed.rows.length,
-      colCount: parsed.headers.length,
+    const statsHandler = (e: Event) => {
+      const customEvent = e as CustomEvent<CsvStatsEventDetail>;
+      if (customEvent.detail && customEvent.detail.tabId === tab.id) {
+        setStats(customEvent.detail);
+      }
     };
-  }, [rawText]);
+
+    window.addEventListener('viewmd:csv-viewmode-change', modeHandler);
+    window.addEventListener('viewmd:csv-stats', statsHandler);
+    return () => {
+      window.removeEventListener('viewmd:csv-viewmode-change', modeHandler);
+      window.removeEventListener('viewmd:csv-stats', statsHandler);
+    };
+  }, [tab.id]);
+
+  const activeStats = stats && stats.tabId === tab.id ? stats : null;
 
   const handleModeChange = (mode: CsvViewMode) => {
     setStoredCsvViewMode(mode);
@@ -82,23 +95,33 @@ export const CsvToolbar: React.FC<ViewerHeaderActionProps> = ({ tab, onSave }) =
         </button>
       </div>
 
-      {/* CSV Dimensions / Status Pill */}
-      {summary.isValid ? (
-        <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 border border-gray-200 dark:border-gray-700 text-xs">
-          <Table2 className="w-3.5 h-3.5 text-teal-500" />
-          <span>
-            {summary.rowCount} {summary.rowCount === 1 ? 'row' : 'rows'}
-          </span>
-          <span className="text-gray-300 dark:text-gray-600">•</span>
-          <span>
-            {summary.colCount} {summary.colCount === 1 ? 'col' : 'cols'}
-          </span>
-        </div>
-      ) : (
-        <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50 text-xs">
-          <AlertTriangle className="w-3.5 h-3.5" />
-          <span>Invalid CSV</span>
-        </div>
+      {/* Live Streaming / Dimensions Status Pill */}
+      {activeStats && (
+        activeStats.isStreaming ? (
+          <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-900/50 text-xs">
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            <span>
+              {activeStats.rowCount.toLocaleString()} rows ({activeStats.progress}%)
+            </span>
+          </div>
+        ) : activeStats.isValid ? (
+          <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 border border-gray-200 dark:border-gray-700 text-xs">
+            <Table2 className="w-3.5 h-3.5 text-teal-500" />
+            <span>
+              {activeStats.rowCount.toLocaleString()}{' '}
+              {activeStats.rowCount === 1 ? 'row' : 'rows'}
+            </span>
+            <span className="text-gray-300 dark:text-gray-600">•</span>
+            <span>
+              {activeStats.colCount} {activeStats.colCount === 1 ? 'col' : 'cols'}
+            </span>
+          </div>
+        ) : (
+          <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50 text-xs">
+            <AlertTriangle className="w-3.5 h-3.5" />
+            <span>Invalid CSV</span>
+          </div>
+        )
       )}
 
       {/* Save Button */}

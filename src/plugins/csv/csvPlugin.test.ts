@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { initializePlugins, pluginRegistry } from '../index';
-import { parseCsv } from './parser';
+import { CsvStreamParser, parseCsv } from './parser';
+import { startCsvStream } from './streamClient';
 import {
   computeAutoFitColumnWidth,
   computeInitialColumnWidths,
@@ -173,5 +174,78 @@ describe('csv plugin & utilities', () => {
     const fit = computeAutoFitColumnWidth('description', rows, 1);
     expect(fit).toBeGreaterThan(initial[1]);
     expect(fit).toBeLessThanOrEqual(480);
+  });
+
+  test('CsvStreamParser handles CRLF, escaped quotes, and multiline quotes split across arbitrary chunks', () => {
+    const csv =
+      '\uFEFFid,name,notes\r\n' +
+      '1,"Alice, Bob","Likes ""quotes"""\r\n' +
+      '2,Charlie,"Line 1\nLine 2"\r\n' +
+      '3,Dana,ok,extra-col\r\n';
+
+    const parser = new CsvStreamParser();
+    const collectedRows: string[][] = [];
+    let headers: string[] = [];
+
+    // Feed tiny 7-character chunks to force splits mid-CRLF, mid-quote, mid-header
+    for (let i = 0; i < csv.length; i += 7) {
+      const res = parser.pushChunk(csv.slice(i, i + 7));
+      expect(res.abortedError).toBeUndefined();
+      if (res.batch) {
+        headers = res.batch.headers;
+        collectedRows.push(...res.batch.newRows);
+      }
+    }
+
+    const done = parser.finish();
+    expect(done.isValid).toBe(true);
+    headers = done.headers;
+    collectedRows.push(...done.newRows);
+
+    expect(headers).toEqual(['id', 'name', 'notes']);
+    expect(collectedRows).toEqual([
+      ['1', 'Alice, Bob', 'Likes "quotes"'],
+      ['2', 'Charlie', 'Line 1\nLine 2'],
+      ['3', 'Dana', 'ok'],
+    ]);
+    expect(done.skippedColumnsCount).toBe(1);
+    expect(done.cleanedRowsCount).toBe(1);
+  });
+
+  test('streams a Blob via startCsvStream and parses 140k rows quickly', async () => {
+    const header = 'id,name,email,department,salary,notes\n';
+    const rowTemplate = (i: number) =>
+      `${i},"User ${i}",user${i}@example.com,Engineering,${50000 + (i % 50000)},"Standard record ${i}"\n`;
+
+    const lines: string[] = [header];
+    for (let i = 0; i < 140_000; i++) {
+      lines.push(rowTemplate(i));
+    }
+    const blob = new Blob(lines, { type: 'text/csv' });
+
+    const startTime = performance.now();
+    const streamedRows: string[][] = [];
+    let doneHeaders: string[] = [];
+    let isValid = false;
+
+    await new Promise<void>((resolve) => {
+      startCsvStream(blob, {
+        onBatch: (batch) => {
+          streamedRows.push(...batch.rows);
+        },
+        onDone: (done) => {
+          isValid = done.isValid;
+          doneHeaders = done.headers;
+          streamedRows.push(...done.rows);
+          resolve();
+        },
+      });
+    });
+
+    const elapsedMs = performance.now() - startTime;
+    expect(isValid).toBe(true);
+    expect(doneHeaders).toEqual(['id', 'name', 'email', 'department', 'salary', 'notes']);
+    expect(streamedRows.length).toBe(140_000);
+    expect(elapsedMs).toBeLessThan(5000);
   });
 });

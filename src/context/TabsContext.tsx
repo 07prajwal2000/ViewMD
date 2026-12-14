@@ -51,7 +51,7 @@ interface TabsContextType {
   saveActiveFile: (targetPane?: PaneType) => Promise<boolean>;
   openFileFromDisk: () => Promise<void>;
   setTabPluginId: (tabId: string, pluginId: string) => void;
-  createNewInMemoryFile: (fileName?: string, initialContent?: string, originUrl?: string) => TabItem;
+  createNewInMemoryFile: (fileName?: string, initialContent?: string | Blob, originUrl?: string) => TabItem;
   createNewPresentationDeck: (deckName?: string) => TabItem;
   loadFromUrl: (url: string) => Promise<boolean>;
 }
@@ -174,7 +174,7 @@ export const TabsProvider: React.FC<{ children: React.ReactNode }> = ({ children
             const plugin = pluginRegistry.getForFile(resolved.fileHandle.name);
             let content: string | Blob = '';
 
-            if (plugin.id === 'pdf' || (plugin.id === 'image' && !isSvgFile(resolved.fileHandle.name))) {
+            if (plugin.id === 'pdf' || plugin.id === 'csv' || (plugin.id === 'image' && !isSvgFile(resolved.fileHandle.name))) {
               content = await readFileAsBlob(resolved.fileHandle);
             } else {
               content = await readFileAsText(resolved.fileHandle);
@@ -302,7 +302,7 @@ export const TabsProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } else if (entry.isLocal) {
           content = getLocalFileContent(entry.path) ?? entry.content ?? '';
         } else if (entry.fileHandle) {
-          if (plugin.id === 'pdf' || (plugin.id === 'image' && !isSvgFile(entry.name))) {
+          if (plugin.id === 'pdf' || plugin.id === 'csv' || (plugin.id === 'image' && !isSvgFile(entry.name))) {
             content = await readFileAsBlob(entry.fileHandle);
           } else {
             content = await readFileAsText(entry.fileHandle);
@@ -335,7 +335,7 @@ export const TabsProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 
   const createNewInMemoryFile = useCallback(
-    (customName?: string, initialContent?: string, originUrl?: string): TabItem => {
+    (customName?: string, initialContent?: string | Blob, originUrl?: string): TabItem => {
       let name = customName?.trim();
       if (!name) {
         const allTabs = [...primaryTabs, ...secondaryTabs];
@@ -425,7 +425,6 @@ Add your slides here with standard Markdown, layout directives, or code!
         if (!res.ok) {
           throw new Error(`HTTP ${res.status}: ${res.statusText}`);
         }
-        const text = await res.text();
 
         let fileName = 'document.md';
         try {
@@ -444,7 +443,11 @@ Add your slides here with standard Markdown, layout directives, or code!
           fileName += '.md';
         }
 
-        createNewInMemoryFile(fileName, text, resolved);
+        const plugin = pluginRegistry.getForFile(fileName);
+        const content: string | Blob =
+          plugin.id === 'csv' ? await res.blob() : await res.text();
+
+        createNewInMemoryFile(fileName, content, resolved);
         return true;
       } catch (err) {
         console.error('Failed to load file from URL:', err);
@@ -743,7 +746,9 @@ Add your slides here with standard Markdown, layout directives, or code!
 
         // 2. Existing local workspace file
         if (tab.isLocal || isLocalWorkspace) {
-          updateLocalFileContent(tab.path, String(tab.content));
+          const textContent =
+            tab.content instanceof Blob ? await tab.content.text() : String(tab.content);
+          updateLocalFileContent(tab.path, textContent);
           const clearDirty = (prev: TabItem[]) =>
             prev.map((t) => (t.id === tabId ? { ...t, isDirty: false, isLocal: true } : t));
           setPrimaryTabs(clearDirty);
@@ -760,8 +765,10 @@ Add your slides here with standard Markdown, layout directives, or code!
         }
         const projectName = inputName.trim() || defaultProjectName;
 
+        const textContent =
+          tab.content instanceof Blob ? await tab.content.text() : String(tab.content);
         const project = findOrCreateLocalProjectByName(projectName);
-        saveFileToLocalProject(project.id, tab.name, String(tab.content));
+        saveFileToLocalProject(project.id, tab.name, textContent);
         setLocalProjectDirectly(project);
 
         const markSaved = (prev: TabItem[]) =>

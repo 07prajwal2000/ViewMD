@@ -116,6 +116,7 @@ Most modern Markdown editors come with significant trade-offs:
 
 ### 📊 Interactive CSV Viewer & Editor (`.csv`)
 - **Preview, Split, & Edit Modes**: Switch effortlessly between the interactive table preview, raw CodeMirror CSV editor, and resizable side-by-side split view.
+- **Chunked Streaming & Virtualized Rendering**: Streams `.csv` files incrementally in a background Web Worker (`Blob.stream()`) and virtualizes table rows so 10MB+ / 140k+ row datasets load and scroll smoothly without freezing the UI.
 - **Search & Column Filtering**: Filter rows in real time across all columns or target a specific column with inline match highlighting.
 - **Resizable & Sortable Columns**: Drag column header edges to resize widths (or double-click to auto-fit), reset column widths at any time, and click headers to sort numerically or alphabetically.
 - **Fault-Tolerant Row Recovery & Validation**: Automatically sanitizes malformed later rows (cleaning control characters, recovering unclosed quotes, and skipping extra columns) with a clear notice, while hiding preview rendering completely for corrupted or non-CSV files.
