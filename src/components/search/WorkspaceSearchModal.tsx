@@ -13,6 +13,7 @@ import {
   Regex as RegexIcon,
   Presentation,
   Image as ImageIcon,
+  Table2,
 } from 'lucide-react';
 import { useSearch } from '../../context/SearchContext';
 import { useWorkspace } from '../../context/WorkspaceContext';
@@ -85,6 +86,8 @@ function getFileIcon(fileName: string) {
       return <Presentation className="w-4 h-4 text-indigo-500 shrink-0" />;
     case 'pdf':
       return <File className="w-4 h-4 text-rose-500 shrink-0" />;
+    case 'csv':
+      return <Table2 className="w-4 h-4 text-teal-500 shrink-0" />;
     case 'js':
     case 'jsx':
     case 'ts':

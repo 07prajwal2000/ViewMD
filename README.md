@@ -72,14 +72,14 @@ Most modern Markdown editors come with significant trade-offs:
 
 ### 🚀 Progressive Web App (PWA) & File Associations
 - **Installable Desktop/Mobile App**: Install directly from Chrome/Edge as a native desktop application.
-- **Default `.mdp`, `.deck`, & `.md` File Handler**: Uses the modern **W3C File Handling API** (`launchQueue`) and Web App Manifest `file_handlers` to register ViewMD as your operating system's default application for `.mdp` and `.deck` Keynote presentation decks as well as `.md`, `.markdown`, and `.txt` files.
+- **Default `.mdp`, `.deck`, `.md`, & `.csv` File Handler**: Uses the modern **W3C File Handling API** (`launchQueue`) and Web App Manifest `file_handlers` to register ViewMD as your operating system's default application for `.mdp` and `.deck` Keynote presentation decks, `.md` / `.markdown` / `.txt` documents, and `.csv` spreadsheets.
 - **Offline First**: Precached Service Worker allows you to view and edit Markdown completely offline with zero latency.
 - **Direct File Open (`Ctrl+O`)**: Open single or multiple files on disk without having to mount an entire directory.
 
 ### 🌐 Load Markdown from URL (`?url=<url>`)
 - **Direct Query Parameter**: Open any publicly accessible Markdown or presentation deck by simply appending `?url=https://raw.githubusercontent.com/.../README.md` or relative paths like `?url=/presentation.mdp`.
 - **Open from URL Dialog**: Convenient in-app modal to load remote or sample documents into memory with a single click.
-- **Auto-Routing**: Automatically opens `.mdp` / `.deck` files in the Keynote Presentation viewer and `.md` files in the Markdown viewer.
+- **Auto-Routing**: Automatically opens `.mdp` / `.deck` files in the Keynote Presentation viewer, `.csv` files in the CSV Table viewer/editor, and `.md` files in the Markdown viewer.
 
 ### 💾 In-Memory Files & LocalStorage Projects (Zero-FS Mode)
 - **No Native File System Required**: Use ViewMD seamlessly on any browser or device (including Safari, Firefox, iOS, and Android) without requiring the File System Access API.
@@ -113,6 +113,12 @@ Most modern Markdown editors come with significant trade-offs:
 - **Type-Aware Display**: Tag badges, status pills, clickable hyperlinks, date pickers, color swatches, and nested property structures.
 - **Dual View Modes**: Switch effortlessly between the structured interactive table and syntax-highlighted raw YAML.
 - **One-Click Copy & Collapse**: Quick copy button for metadata and collapsible panel for clean distraction-free reading.
+
+### 📊 Interactive CSV Viewer & Editor (`.csv`)
+- **Preview, Split, & Edit Modes**: Switch effortlessly between the interactive table preview, raw CodeMirror CSV editor, and resizable side-by-side split view.
+- **Search & Column Filtering**: Filter rows in real time across all columns or target a specific column with inline match highlighting.
+- **Resizable & Sortable Columns**: Drag column header edges to resize widths (or double-click to auto-fit), reset column widths at any time, and click headers to sort numerically or alphabetically.
+- **Fault-Tolerant Row Recovery & Validation**: Automatically sanitizes malformed later rows (cleaning control characters, recovering unclosed quotes, and skipping extra columns) with a clear notice, while hiding preview rendering completely for corrupted or non-CSV files.
 
 ### 📜 Word Wrap & Theme Synchronization
 - **Word Wrap Toggle**: Header button toggles CodeMirror soft line wrapping globally.

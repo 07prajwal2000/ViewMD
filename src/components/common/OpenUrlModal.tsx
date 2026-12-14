@@ -76,7 +76,7 @@ export const OpenUrlModal: React.FC<OpenUrlModalProps> = ({ isOpen, onClose }) =
         {/* Content */}
         <form onSubmit={handleSubmit} className="p-5 flex flex-col gap-4">
           <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
-            Load any raw Markdown (<code className="text-blue-500 font-mono">.md</code>) or interactive Presentation slide deck (<code className="text-indigo-500 font-mono">.mdp</code>, <code className="text-indigo-500 font-mono">.deck</code>) directly into memory from a public URL.
+            Load any raw Markdown (<code className="text-blue-500 font-mono">.md</code>), CSV table (<code className="text-teal-500 font-mono">.csv</code>), or interactive Presentation slide deck (<code className="text-indigo-500 font-mono">.mdp</code>, <code className="text-indigo-500 font-mono">.deck</code>) directly into memory from a public URL.
           </p>
 
           <div className="flex flex-col gap-1.5">

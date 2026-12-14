@@ -11,7 +11,7 @@ export const plaintextPlugin: ViewerPlugin = {
     '.css', '.html', '.xml', '.yaml', '.yml', '.toml',
     '.ini', '.env', '.sh', '.bash', '.bat', '.ps1',
     '.py', '.go', '.rs', '.java', '.c', '.cpp', '.h',
-    '.sql', '.csv', '.tsv',
+    '.sql', '.tsv',
   ],
   icon: FileCode,
   supportsEditing: true,

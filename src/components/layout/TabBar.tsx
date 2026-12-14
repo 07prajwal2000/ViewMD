@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { X, FileText, File, FileCode, Pin, Columns2, ArrowRight, ArrowLeft, XCircle, XSquare, Presentation, Save, Copy, Image as ImageIcon } from 'lucide-react';
+import { X, FileText, File, FileCode, Pin, Columns2, ArrowRight, ArrowLeft, XCircle, XSquare, Presentation, Save, Copy, Image as ImageIcon, Table2 } from 'lucide-react';
 import { useTabs, type PaneType } from '../../context/TabsContext';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { getCopyPath } from '../../services/fileSystem/fileAccess';
@@ -55,6 +55,9 @@ export const TabBar: React.FC<TabBarProps> = ({ pane = 'primary' }) => {
     }
     if (ext === 'md' || ext === 'markdown') {
       return <FileText className="w-3.5 h-3.5 text-blue-500 shrink-0" />;
+    }
+    if (ext === 'csv') {
+      return <Table2 className="w-3.5 h-3.5 text-teal-500 shrink-0" />;
     }
     return <FileCode className="w-3.5 h-3.5 text-amber-500 shrink-0" />;
   };

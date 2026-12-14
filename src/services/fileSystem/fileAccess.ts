@@ -30,10 +30,11 @@ export async function openFilePicker(): Promise<FileSystemFileHandle[] | null> {
       multiple: true,
       types: [
         {
-          description: 'All Supported Files (*.mdp, *.deck, *.md, *.txt, *.pdf, Images)',
+          description: 'All Supported Files (*.mdp, *.deck, *.md, *.csv, *.txt, *.pdf, Images)',
           accept: {
             'text/markdown': ['.mdp', '.deck', '.md', '.markdown', '.mdown', '.mkd'],
-            'text/plain': ['.mdp', '.deck', '.txt'],
+            'text/csv': ['.csv'],
+            'text/plain': ['.mdp', '.deck', '.txt', '.csv'],
             'application/pdf': ['.pdf'],
             'image/*': ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.bmp', '.ico', '.avif'],
           },
@@ -49,6 +50,13 @@ export async function openFilePicker(): Promise<FileSystemFileHandle[] | null> {
           description: 'Markdown Documents (*.md, *.markdown, *.mdown, *.mkd)',
           accept: {
             'text/markdown': ['.md', '.markdown', '.mdown', '.mkd'],
+          },
+        },
+        {
+          description: 'CSV Spreadsheets (*.csv)',
+          accept: {
+            'text/csv': ['.csv'],
+            'text/plain': ['.csv'],
           },
         },
         {

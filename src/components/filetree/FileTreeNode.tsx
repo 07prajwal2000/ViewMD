@@ -15,6 +15,7 @@ import {
   Presentation,
   Copy,
   Image as ImageIcon,
+  Table2,
 } from 'lucide-react';
 import type { FileEntry } from '../../types/fileSystem';
 import { useTabs } from '../../context/TabsContext';
@@ -151,6 +152,8 @@ export const FileTreeNode: React.FC<FileTreeNodeProps> = ({
         return <Presentation className="w-3.5 h-3.5 text-indigo-500 shrink-0" />;
       case 'pdf':
         return <File className="w-3.5 h-3.5 text-rose-500 shrink-0" />;
+      case 'csv':
+        return <Table2 className="w-3.5 h-3.5 text-teal-500 shrink-0" />;
       case 'json':
       case 'js':
       case 'ts':
