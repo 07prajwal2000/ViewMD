@@ -1,6 +1,6 @@
 import type { FileEntry } from '../../types/fileSystem';
 
-const IGNORED_NAMES = new Set(['.git', 'node_modules', '.vscode', '.idea', 'dist', '.DS_Store', 'Thumbs.db']);
+export const IGNORED_NAMES = new Set(['.git', 'node_modules', '.vscode', '.idea', 'dist', '.DS_Store', 'Thumbs.db']);
 
 export async function readDirectoryTree(
   dirHandle: FileSystemDirectoryHandle,

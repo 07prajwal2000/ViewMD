@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import type { FileEntry, RecentWorkspace } from '../types/fileSystem';
 import {
   openDirectoryPicker,
@@ -9,6 +9,7 @@ import {
   moveEntry,
 } from '../services/fileSystem/fileAccess';
 import { readDirectoryTree } from '../services/fileSystem/directoryTree';
+import { watchDirectory } from '../services/fileSystem/directoryWatcher';
 import {
   getRecentWorkspaces,
   saveRecentWorkspace,
@@ -65,6 +66,9 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [recentWorkspaces, setRecentWorkspaces] = useState<RecentWorkspace[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
+  const currentDirectoryRef = useRef<FileSystemDirectoryHandle | null>(currentDirectory);
+  const refreshSeqRef = useRef<number>(0);
+
   const isLocalWorkspace = currentLocalProject !== null;
   const directoryName = currentDirectory
     ? currentDirectory.name
@@ -77,6 +81,46 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     getRecentWorkspaces().then(setRecentWorkspaces);
   }, []);
 
+  const refreshDirectoryTree = useCallback(
+    async (dirHandle: FileSystemDirectoryHandle, silent: boolean) => {
+      const seq = ++refreshSeqRef.current;
+      try {
+        if (!silent) {
+          setIsLoading(true);
+        }
+        const tree = await readDirectoryTree(dirHandle);
+        if (currentDirectoryRef.current === dirHandle && refreshSeqRef.current === seq) {
+          setFileTree(tree);
+        }
+      } catch (err) {
+        console.error('Error refreshing directory tree:', err);
+      } finally {
+        if (!silent) {
+          setIsLoading(false);
+        }
+      }
+    },
+    []
+  );
+
+  // Automatically watch active disk directory for external changes
+  useEffect(() => {
+    currentDirectoryRef.current = currentDirectory;
+    if (!currentDirectory) return;
+
+    return watchDirectory(
+      currentDirectory,
+      () => {
+        void refreshDirectoryTree(currentDirectory, true);
+      },
+      {
+        onError: (err) => {
+          console.warn('Directory watcher unavailable, falling back to window focus refresh:', err);
+        },
+      }
+    );
+  }, [currentDirectory, refreshDirectoryTree]);
+
   const refreshTree = useCallback(async () => {
     if (currentLocalProject) {
       const refreshed = getLocalProject(currentLocalProject.id);
@@ -88,20 +132,14 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
 
     if (!currentDirectory) return;
-    try {
-      setIsLoading(true);
-      const tree = await readDirectoryTree(currentDirectory);
-      setFileTree(tree);
-    } catch (err) {
-      console.error('Error refreshing directory tree:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [currentDirectory, currentLocalProject]);
+    await refreshDirectoryTree(currentDirectory, false);
+  }, [currentDirectory, currentLocalProject, refreshDirectoryTree]);
 
   const loadDirectory = useCallback(async (dirHandle: FileSystemDirectoryHandle) => {
     setIsLoading(true);
     try {
+      refreshSeqRef.current += 1;
+      currentDirectoryRef.current = dirHandle;
       setCurrentLocalProject(null);
       setCurrentDirectory(dirHandle);
       const tree = await readDirectoryTree(dirHandle);
@@ -139,6 +177,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         return false;
       }
 
+      refreshSeqRef.current += 1;
+      currentDirectoryRef.current = null;
       setCurrentDirectory(null);
       setCurrentLocalProject(project);
       setFileTree(buildFileTreeFromLocalProject(project));
@@ -155,6 +195,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, []);
 
   const setLocalProjectDirectly = useCallback((project: LocalProjectRecord) => {
+    refreshSeqRef.current += 1;
+    currentDirectoryRef.current = null;
     setCurrentDirectory(null);
     setCurrentLocalProject(project);
     setFileTree(buildFileTreeFromLocalProject(project));
