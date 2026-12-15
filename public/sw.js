@@ -1,8 +1,7 @@
-const CACHE_NAME = 'viewmd-cache-v1';
+const CACHE_NAME = 'viewmd-cache-v2';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
-  './manifest.webmanifest',
   './favicon.svg',
   './logo.svg',
   './og-image.png',
@@ -39,8 +38,9 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   if (!event.request.url.startsWith('http')) return;
 
-  // HTML navigation requests: Network-first with cache fallback
-  if (event.request.mode === 'navigate') {
+  // HTML navigation & manifest requests: Network-first with cache fallback
+  const isManifest = new URL(event.request.url).pathname.endsWith('/manifest.webmanifest');
+  if (event.request.mode === 'navigate' || isManifest) {
     event.respondWith(
       fetch(event.request)
         .then((response) => {
@@ -52,7 +52,12 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => caches.match('./') || caches.match('./index.html'))
+        .catch(async () => {
+          if (isManifest) {
+            return caches.match(event.request);
+          }
+          return (await caches.match('./')) || (await caches.match('./index.html'));
+        })
     );
     return;
   }

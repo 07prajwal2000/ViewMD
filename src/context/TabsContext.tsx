@@ -21,6 +21,8 @@ import {
 import { useWorkspace } from './WorkspaceContext';
 import { resolveTargetPane } from './resolveTargetPane';
 import { getCycledTabId, type CycleDirection } from './cycleTab';
+import { findMatchingTab, resolveUniqueTabId } from './tabEntryLookup';
+import { createDiskFileEntry } from '../services/pwa/pwaLaunch';
 
 export type PaneType = 'primary' | 'secondary';
 
@@ -77,6 +79,17 @@ export const TabsProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isSplitView, setIsSplitView] = useState<boolean>(false);
 
   const isRestoringSession = useRef(false);
+  const primaryTabsRef = useRef(primaryTabs);
+  const secondaryTabsRef = useRef(secondaryTabs);
+  const focusedPaneRef = useRef(focusedPane);
+  const isSplitViewRef = useRef(isSplitView);
+
+  useEffect(() => {
+    primaryTabsRef.current = primaryTabs;
+    secondaryTabsRef.current = secondaryTabs;
+    focusedPaneRef.current = focusedPane;
+    isSplitViewRef.current = isSplitView;
+  }, [primaryTabs, secondaryTabs, focusedPane, isSplitView]);
 
   const activePrimaryTab = primaryTabs.find((t) => t.id === activePrimaryTabId);
   const activeSecondaryTab = secondaryTabs.find((t) => t.id === activeSecondaryTabId);
@@ -276,22 +289,22 @@ export const TabsProvider: React.FC<{ children: React.ReactNode }> = ({ children
     async (entry: FileEntry, targetPane?: PaneType) => {
       if (entry.kind !== 'file') return;
 
-      const pane = targetPane || (isSplitView ? focusedPane : 'primary');
-      const tabs = pane === 'primary' ? primaryTabs : secondaryTabs;
+      const pane = targetPane || (isSplitViewRef.current ? focusedPaneRef.current : 'primary');
+      const tabs = pane === 'primary' ? primaryTabsRef.current : secondaryTabsRef.current;
       const setTabs = pane === 'primary' ? setPrimaryTabs : setSecondaryTabs;
       const setActiveId = pane === 'primary' ? setActivePrimaryTabId : setActiveSecondaryTabId;
 
       // Check if already open in target pane
-      const existing = tabs.find((t) => t.id === entry.id);
+      const existing = await findMatchingTab(tabs, entry);
       if (existing) {
-        setActiveId(entry.id);
+        setActiveId(existing.id);
         setFocusedPane(pane);
         return;
       }
 
       // Check if already open in other pane to reuse existing in-memory content
-      const otherTabs = pane === 'primary' ? secondaryTabs : primaryTabs;
-      const inOtherPane = otherTabs.find((t) => t.id === entry.id);
+      const otherTabs = pane === 'primary' ? secondaryTabsRef.current : primaryTabsRef.current;
+      const inOtherPane = await findMatchingTab(otherTabs, entry);
 
       try {
         let content: string | Blob = '';
@@ -311,8 +324,12 @@ export const TabsProvider: React.FC<{ children: React.ReactNode }> = ({ children
           content = entry.content;
         }
 
+        const latestTabs = pane === 'primary' ? primaryTabsRef.current : secondaryTabsRef.current;
+        const latestOtherTabs = pane === 'primary' ? secondaryTabsRef.current : primaryTabsRef.current;
+        const tabId = resolveUniqueTabId([...latestTabs, ...latestOtherTabs], entry);
+
         const newTab: TabItem = {
-          id: entry.id,
+          id: tabId,
           name: entry.name,
           path: entry.path,
           fileHandle: entry.fileHandle || null,
@@ -323,7 +340,13 @@ export const TabsProvider: React.FC<{ children: React.ReactNode }> = ({ children
           isLocal: entry.isLocal,
         };
 
-        setTabs((prev) => [...prev, newTab]);
+        if (pane === 'primary') {
+          primaryTabsRef.current = [...primaryTabsRef.current, newTab];
+        } else {
+          secondaryTabsRef.current = [...secondaryTabsRef.current, newTab];
+        }
+
+        setTabs((prev) => (prev.some((t) => t.id === newTab.id) ? prev : [...prev, newTab]));
         setActiveId(newTab.id);
         setFocusedPane(pane);
       } catch (err) {
@@ -331,7 +354,7 @@ export const TabsProvider: React.FC<{ children: React.ReactNode }> = ({ children
         alert('Failed to read file: ' + (err instanceof Error ? err.message : String(err)));
       }
     },
-    [primaryTabs, secondaryTabs, focusedPane, isSplitView, getLocalFileContent]
+    [getLocalFileContent]
   );
 
   const createNewInMemoryFile = useCallback(
@@ -822,15 +845,7 @@ Add your slides here with standard Markdown, layout directives, or code!
       if (!handles || handles.length === 0) return;
 
       for (const fileHandle of handles) {
-        const entry: FileEntry = {
-          id: fileHandle.name,
-          name: fileHandle.name,
-          path: fileHandle.name,
-          kind: 'file',
-          handle: fileHandle,
-          fileHandle,
-        };
-        await openFile(entry);
+        await openFile(createDiskFileEntry(fileHandle));
       }
     } catch (err) {
       console.error('Failed to open file from disk:', err);

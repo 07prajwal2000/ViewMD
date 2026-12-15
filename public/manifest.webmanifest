@@ -7,6 +7,12 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
+  "launch_handler": {
+    "client_mode": [
+      "focus-existing",
+      "auto"
+    ]
+  },
   "background_color": "#0d1117",
   "theme_color": "#161b22",
   "categories": [
@@ -48,57 +54,27 @@
   "file_handlers": [
     {
       "action": "./",
-      "name": "Markdown Presentation Deck",
-      "accept": {
-        "text/markdown": [
-          ".mdp",
-          ".deck"
-        ],
-        "text/x-markdown": [
-          ".mdp",
-          ".deck"
-        ],
-        "text/plain": [
-          ".mdp",
-          ".deck"
-        ]
-      },
-      "icons": [
-        {
-          "src": "./icons/icon-192.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ],
-      "launch_type": "single-client"
-    },
-    {
-      "action": "./",
-      "name": "Markdown Document",
+      "name": "ViewMD Document",
       "accept": {
         "text/markdown": [
           ".md",
           ".markdown",
           ".mdown",
-          ".mkd"
+          ".mkd",
+          ".mdp",
+          ".deck"
+        ],
+        "text/x-markdown": [
+          ".md",
+          ".markdown",
+          ".mdp",
+          ".deck"
         ],
         "text/plain": [
-          ".txt"
-        ]
-      },
-      "icons": [
-        {
-          "src": "./icons/icon-192.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ],
-      "launch_type": "single-client"
-    },
-    {
-      "action": "./",
-      "name": "CSV Spreadsheet",
-      "accept": {
+          ".txt",
+          ".mdp",
+          ".deck"
+        ],
         "text/csv": [
           ".csv"
         ]
