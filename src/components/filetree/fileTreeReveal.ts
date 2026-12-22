@@ -57,3 +57,29 @@ export function treeContainsFileId(entries: FileEntry[], targetId: string): bool
   }
   return false;
 }
+
+/**
+ * Removes the given folder path and all of its expanded descendant folder paths.
+ * Returns the original set instance if nothing was removed.
+ */
+export function collapseFolderSubtree(
+  expandedPaths: Set<string>,
+  folderPath: string
+): Set<string> {
+  const normalized = folderPath.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
+  if (!normalized) return expandedPaths;
+
+  const prefix = `${normalized}/`;
+  let changed = false;
+  const nextPaths = new Set<string>();
+
+  for (const path of expandedPaths) {
+    if (path === normalized || path.startsWith(prefix)) {
+      changed = true;
+    } else {
+      nextPaths.add(path);
+    }
+  }
+
+  return changed ? nextPaths : expandedPaths;
+}

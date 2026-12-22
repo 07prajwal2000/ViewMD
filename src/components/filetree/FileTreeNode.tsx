@@ -14,6 +14,7 @@ import {
   Trash2,
   Presentation,
   Copy,
+  CopyMinus,
   Image as ImageIcon,
   Table2,
 } from 'lucide-react';
@@ -28,6 +29,7 @@ interface FileTreeNodeProps {
   depth?: number;
   expandedPaths: Set<string>;
   onToggleFolder: (folderPath: string, forceOpen?: boolean) => void;
+  onCollapseFolder: (folderPath: string) => void;
   focusedFileId?: string;
   onNewPrompt: (type: 'file' | 'folder', dirHandle: FileSystemDirectoryHandle) => void;
 }
@@ -37,6 +39,7 @@ export const FileTreeNode: React.FC<FileTreeNodeProps> = ({
   depth = 0,
   expandedPaths,
   onToggleFolder,
+  onCollapseFolder,
   focusedFileId,
   onNewPrompt,
 }) => {
@@ -306,11 +309,25 @@ export const FileTreeNode: React.FC<FileTreeNodeProps> = ({
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
-              top: `${Math.min(menuPos.y, window.innerHeight - 110)}px`,
-              left: `${Math.min(menuPos.x, window.innerWidth - 140)}px`,
+              top: `${Math.min(menuPos.y, window.innerHeight - 140)}px`,
+              left: `${Math.min(menuPos.x, window.innerWidth - 150)}px`,
             }}
-            className="fixed w-32 bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 py-1 text-xs"
+            className="fixed w-36 bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 py-1 text-xs"
           >
+            {isOpen && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuPos(null);
+                  onCollapseFolder(entry.path);
+                }}
+                className="w-full flex items-center gap-2 px-3 py-1.5 text-left hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 cursor-pointer"
+              >
+                <CopyMinus className="w-3.5 h-3.5" />
+                <span>Collapse All</span>
+              </button>
+            )}
+
             {fsHandle && (
               <button
                 type="button"
@@ -359,6 +376,7 @@ export const FileTreeNode: React.FC<FileTreeNodeProps> = ({
               depth={depth + 1}
               expandedPaths={expandedPaths}
               onToggleFolder={onToggleFolder}
+              onCollapseFolder={onCollapseFolder}
               focusedFileId={focusedFileId}
               onNewPrompt={onNewPrompt}
             />

@@ -8,6 +8,7 @@ import {
   Clock,
   Search,
   Database,
+  CopyMinus,
 } from 'lucide-react';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { useTabs } from '../../context/TabsContext';
@@ -17,6 +18,7 @@ import {
   hasMultipleFiles,
   getAncestorFolderPaths,
   treeContainsFileId,
+  collapseFolderSubtree,
 } from './fileTreeReveal';
 
 export const FileTree: React.FC = () => {
@@ -107,6 +109,38 @@ export const FileTree: React.FC = () => {
         nextPaths.add(folderPath);
       } else {
         nextPaths.delete(folderPath);
+      }
+      return {
+        workspaceKey,
+        paths: nextPaths,
+        lastRevealedTabId: prev.workspaceKey === workspaceKey ? prev.lastRevealedTabId : null,
+      };
+    });
+  };
+
+  const handleCollapseAll = () => {
+    setExpandedState((prev) => {
+      if (prev.workspaceKey !== workspaceKey) {
+        return {
+          workspaceKey,
+          paths: new Set(),
+          lastRevealedTabId: null,
+        };
+      }
+      if (prev.paths.size === 0) return prev;
+      return {
+        ...prev,
+        paths: new Set(),
+      };
+    });
+  };
+
+  const handleCollapseFolder = (folderPath: string) => {
+    setExpandedState((prev) => {
+      const basePaths = prev.workspaceKey === workspaceKey ? prev.paths : new Set<string>();
+      const nextPaths = collapseFolderSubtree(basePaths, folderPath);
+      if (nextPaths === basePaths && prev.workspaceKey === workspaceKey) {
+        return prev;
       }
       return {
         workspaceKey,
@@ -327,6 +361,17 @@ export const FileTree: React.FC = () => {
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
+
+          {expandedPaths.size > 0 && (
+            <button
+              type="button"
+              onClick={handleCollapseAll}
+              className="p-1 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-200/60 dark:hover:bg-gray-800 rounded transition-colors cursor-pointer"
+              title="Collapse All"
+            >
+              <CopyMinus className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -377,6 +422,7 @@ export const FileTree: React.FC = () => {
               depth={0}
               expandedPaths={expandedPaths}
               onToggleFolder={handleToggleFolder}
+              onCollapseFolder={handleCollapseFolder}
               focusedFileId={canAutoReveal ? activeTab?.id : undefined}
               onNewPrompt={(type, dir) => handleCreatePrompt(type, dir)}
             />

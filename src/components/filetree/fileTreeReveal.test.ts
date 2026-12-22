@@ -4,6 +4,7 @@ import {
   hasMultipleFiles,
   getAncestorFolderPaths,
   treeContainsFileId,
+  collapseFolderSubtree,
 } from './fileTreeReveal';
 
 function makeFile(path: string): FileEntry {
@@ -86,6 +87,34 @@ describe('fileTreeReveal', () => {
       expect(treeContainsFileId(tree, 'missing.md')).toBe(false);
       expect(treeContainsFileId(tree, 'inmemory:Untitled-1.md:12345')).toBe(false);
       expect(treeContainsFileId(tree, '')).toBe(false);
+    });
+  });
+
+  describe('collapseFolderSubtree', () => {
+    it('removes the target folder and all expanded descendants while preserving siblings and lookalike prefixes', () => {
+      const expanded = new Set([
+        'docs',
+        'docs/guides',
+        'docs/guides/advanced',
+        'docs-extra',
+        'docs-extra/api',
+        'src',
+      ]);
+
+      const next = collapseFolderSubtree(expanded, 'docs');
+      expect(Array.from(next)).toEqual(['docs-extra', 'docs-extra/api', 'src']);
+    });
+
+    it('normalizes backslashes and leading/trailing slashes', () => {
+      const expanded = new Set(['docs', 'docs/guides', 'src']);
+      const next = collapseFolderSubtree(expanded, '\\docs\\');
+      expect(Array.from(next)).toEqual(['src']);
+    });
+
+    it('returns the same Set reference when nothing matches or folderPath is empty', () => {
+      const expanded = new Set(['docs', 'src']);
+      expect(collapseFolderSubtree(expanded, 'missing')).toBe(expanded);
+      expect(collapseFolderSubtree(expanded, '')).toBe(expanded);
     });
   });
 });
