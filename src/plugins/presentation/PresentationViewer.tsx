@@ -21,6 +21,8 @@ import {
 import type { ViewerProps } from '../../types/plugin';
 import { useTheme } from '../../context/ThemeContext';
 import { useEditorSettings } from '../../context/EditorSettingsContext';
+import { useRelativeAssets } from '../../hooks/useRelativeAssets';
+import { RelativeAssetsBanner } from '../../components/common/RelativeAssetsBanner';
 import { parsePresentation } from './parser';
 import { getTheme, PRESENTATION_THEMES } from './themes';
 import { Slide } from './Slide';
@@ -53,6 +55,13 @@ export const PresentationViewer: React.FC<ViewerProps> = ({ tab, onContentChange
   const penHistoryCacheRef = useRef<Map<string, SlidePenHistory>>(new Map());
 
   const rawText = typeof tab.content === 'string' ? tab.content : '';
+  const {
+    resolveAssetUrl,
+    needsFolderAccess,
+    localAssetPaths,
+    folderError,
+    grantFolderAccess,
+  } = useRelativeAssets(tab, rawText);
 
   // Parse presentation content
   const parsed = useMemo(() => parsePresentation(rawText), [rawText]);
@@ -504,6 +513,19 @@ export const PresentationViewer: React.FC<ViewerProps> = ({ tab, onContentChange
       className={`h-full w-full relative flex flex-col items-center justify-center overflow-hidden transition-colors select-none ${activeTheme.bgClass}`}
       style={activeTheme.containerStyle}
     >
+      {/* Prompt to grant folder access for relative local assets in standalone decks */}
+      {needsFolderAccess && !isFullscreen && (
+        <div className="w-full shrink-0 z-30">
+          <RelativeAssetsBanner
+            key={tab.id}
+            assetPaths={localAssetPaths}
+            folderError={folderError}
+            onGrantFolderAccess={grantFolderAccess}
+            compact
+          />
+        </div>
+      )}
+
       {/* Active Slide Canvas */}
       <div className="flex-1 w-full h-full flex items-center justify-center relative p-4 sm:p-8">
         {currentSlide && (
@@ -520,6 +542,7 @@ export const PresentationViewer: React.FC<ViewerProps> = ({ tab, onContentChange
             onAddStroke={(stroke) => handleAddStroke(currentSlide.id, stroke)}
             penDrawingsCache={penDrawingsCacheRef}
             penRevision={penRevision}
+            resolveAssetUrl={resolveAssetUrl}
             isActive={true}
           />
         )}
@@ -746,7 +769,7 @@ export const PresentationViewer: React.FC<ViewerProps> = ({ tab, onContentChange
       />
 
       {/* Dedicated Hidden Print Slides for PDF Export */}
-      <PrintSlides slides={slides} theme={activeTheme} />
+      <PrintSlides slides={slides} theme={activeTheme} resolveAssetUrl={resolveAssetUrl} />
     </div>
   );
 };

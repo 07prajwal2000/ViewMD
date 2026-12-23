@@ -12,6 +12,9 @@ import type { ViewerProps } from '../../types/plugin';
 import { useTheme } from '../../context/ThemeContext';
 import { useEditorSettings } from '../../context/EditorSettingsContext';
 import { getStoredViewMode, type MarkdownViewMode } from '../../services/storage/settings';
+import { useRelativeAssets } from '../../hooks/useRelativeAssets';
+import { RelativeAssetsBanner } from '../../components/common/RelativeAssetsBanner';
+import { ResolvedSource } from '../../components/common/ResolvedSource';
 import { FrontmatterView } from './FrontmatterView';
 import { parseFrontmatter } from './frontmatter';
 
@@ -47,6 +50,13 @@ export const MarkdownViewer: React.FC<ViewerProps> = ({ tab, onContentChange, on
   }, [onSave]);
 
   const rawText = typeof tab.content === 'string' ? tab.content : '';
+  const {
+    resolveAssetUrl,
+    needsFolderAccess,
+    localAssetPaths,
+    folderError,
+    grantFolderAccess,
+  } = useRelativeAssets(tab, rawText);
 
   const { hasFrontmatter, data, raw, error, body } = useMemo(
     () => parseFrontmatter(rawText),
@@ -95,24 +105,63 @@ export const MarkdownViewer: React.FC<ViewerProps> = ({ tab, onContentChange, on
   );
 
   const renderPreview = () => (
-    <div className="h-full w-full overflow-y-auto bg-white dark:bg-[#0d1117] p-8 transition-colors">
-      <div className="max-w-4xl mx-auto">
-        {hasFrontmatter && (
-          <FrontmatterView data={data} raw={raw} error={error} />
-        )}
-        <article className="markdown-body" data-theme={resolvedTheme}>
-          <ReactMarkdown
-            remarkPlugins={[remarkGfm]}
-            rehypePlugins={[rehypeHighlight, rehypeRaw]}
-            components={{
-              a: ({ ...props }) => (
-                <a {...props} target="_blank" rel="noopener noreferrer" />
-              ),
-            }}
-          >
-            {body || (hasFrontmatter ? '' : '*No content*')}
-          </ReactMarkdown>
-        </article>
+    <div className="h-full w-full flex flex-col bg-white dark:bg-[#0d1117] transition-colors">
+      {needsFolderAccess && (
+        <RelativeAssetsBanner
+          key={tab.id}
+          assetPaths={localAssetPaths}
+          folderError={folderError}
+          onGrantFolderAccess={grantFolderAccess}
+        />
+      )}
+      <div className="flex-1 overflow-y-auto p-8">
+        <div className="max-w-4xl mx-auto">
+          {hasFrontmatter && (
+            <FrontmatterView data={data} raw={raw} error={error} />
+          )}
+          <article className="markdown-body" data-theme={resolvedTheme}>
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              rehypePlugins={[rehypeHighlight, rehypeRaw]}
+              components={{
+                a: ({ ...props }) => (
+                  <a {...props} target="_blank" rel="noopener noreferrer" />
+                ),
+                img: ({ src, alt, ...props }) => (
+                  <img {...props} src={resolveAssetUrl(src)} alt={alt || ''} />
+                ),
+                video: ({ src, poster, ...props }) => {
+                  const resolvedSrc = resolveAssetUrl(src);
+                  return (
+                    <video
+                      key={resolvedSrc ?? 'video'}
+                      {...props}
+                      src={resolvedSrc}
+                      poster={resolveAssetUrl(poster)}
+                    />
+                  );
+                },
+                audio: ({ src, ...props }) => {
+                  const resolvedSrc = resolveAssetUrl(src);
+                  return <audio key={resolvedSrc ?? 'audio'} {...props} src={resolvedSrc} />;
+                },
+                source: ({ src, ...props }) => (
+                  <ResolvedSource {...props} src={resolveAssetUrl(src)} />
+                ),
+                embed: ({ src, ...props }) => {
+                  const resolvedSrc = resolveAssetUrl(src);
+                  return <embed key={resolvedSrc ?? 'embed'} {...props} src={resolvedSrc} />;
+                },
+                iframe: ({ src, ...props }) => {
+                  const resolvedSrc = resolveAssetUrl(src);
+                  return <iframe key={resolvedSrc ?? 'iframe'} {...props} src={resolvedSrc} />;
+                },
+              }}
+            >
+              {body || (hasFrontmatter ? '' : '*No content*')}
+            </ReactMarkdown>
+          </article>
+        </div>
       </div>
     </div>
   );

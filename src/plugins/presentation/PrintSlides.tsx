@@ -7,9 +7,12 @@ interface PrintSlidesProps {
   slides: ParsedSlide[];
   theme: PresentationTheme;
   title?: string;
+  resolveAssetUrl?: (src: string | undefined) => string | undefined;
 }
 
-export const PrintSlides: React.FC<PrintSlidesProps> = ({ slides, theme }) => {
+export const PrintSlides: React.FC<PrintSlidesProps> = ({ slides, theme, resolveAssetUrl }) => {
+  const resolveSrc = (src: string | undefined) =>
+    resolveAssetUrl ? resolveAssetUrl(src) : src;
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -76,15 +79,18 @@ export const PrintSlides: React.FC<PrintSlidesProps> = ({ slides, theme }) => {
             }}
           >
             {/* Background media */}
-            {slide.backgroundMedia && (
-              <div
-                className="absolute inset-0 bg-cover bg-center pointer-events-none"
-                style={{
-                  backgroundImage: `url(${slide.backgroundMedia.src})`,
-                  opacity: slide.backgroundMedia.opacity,
-                }}
-              />
-            )}
+            {slide.backgroundMedia && (() => {
+              const resolvedBg = resolveSrc(slide.backgroundMedia.src);
+              return resolvedBg ? (
+                <div
+                  className="absolute inset-0 bg-cover bg-center pointer-events-none"
+                  style={{
+                    backgroundImage: `url("${resolvedBg}")`,
+                    opacity: slide.backgroundMedia.opacity,
+                  }}
+                />
+              ) : null;
+            })()}
 
             {/* Content & Split */}
             {slide.splitMedia ? (
@@ -94,11 +100,11 @@ export const PrintSlides: React.FC<PrintSlidesProps> = ({ slides, theme }) => {
                 }`}
               >
                 <div className="w-[58%] h-full flex flex-col justify-center overflow-hidden">
-                  <SlideContent slide={slide} theme={theme} />
+                  <SlideContent slide={slide} theme={theme} resolveAssetUrl={resolveAssetUrl} />
                 </div>
                 <div className="w-[42%] flex items-center justify-center overflow-hidden">
                   <img
-                    src={slide.splitMedia.src}
+                    src={resolveSrc(slide.splitMedia.src)}
                     alt={slide.splitMedia.alt}
                     className="max-h-[75vh] max-w-full rounded-2xl object-contain shadow-2xl"
                     style={{ opacity: slide.splitMedia.opacity ?? 1 }}
@@ -107,7 +113,7 @@ export const PrintSlides: React.FC<PrintSlidesProps> = ({ slides, theme }) => {
               </div>
             ) : (
               <div className="relative z-10 w-full max-w-7xl mx-auto h-full flex flex-col justify-center px-16 py-12">
-                <SlideContent slide={slide} theme={theme} />
+                <SlideContent slide={slide} theme={theme} resolveAssetUrl={resolveAssetUrl} />
               </div>
             )}
 

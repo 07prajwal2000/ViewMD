@@ -6,6 +6,7 @@ export interface TabItem {
   name: string;
   path: string;
   fileHandle?: FileSystemFileHandle | null;
+  assetDirHandle?: FileSystemDirectoryHandle | null;
   content: string | Blob;
   isDirty: boolean;
   pluginId: string;

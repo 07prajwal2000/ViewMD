@@ -4,12 +4,14 @@ import remarkGfm from 'remark-gfm';
 import rehypeHighlight from 'rehype-highlight';
 import rehypeRaw from 'rehype-raw';
 import type { ParsedSlide, PresentationTheme, SlideFontScale } from './types';
+import { ResolvedSource } from '../../components/common/ResolvedSource';
 
 export interface SlideContentProps {
   slide?: ParsedSlide;
   content?: string;
   theme: PresentationTheme;
   fontScale?: SlideFontScale;
+  resolveAssetUrl?: (src: string | undefined) => string | undefined;
   className?: string;
   style?: React.CSSProperties;
 }
@@ -103,9 +105,12 @@ export const SlideContent: React.FC<SlideContentProps> = ({
   content,
   theme,
   fontScale,
+  resolveAssetUrl,
   className = '',
   style,
 }) => {
+  const resolveSrc = (src: string | undefined) =>
+    resolveAssetUrl ? resolveAssetUrl(src) : src;
   const markdown = content ?? slide?.cleanedMarkdown ?? slide?.rawMarkdown ?? '';
 
   if (!markdown.trim()) {
@@ -285,13 +290,56 @@ export const SlideContent: React.FC<SlideContentProps> = ({
               {children}
             </svg>
           ),
-          video: ({ ...props }) => (
-            <video
-              {...props}
-              controls
-              className="max-w-full rounded-2xl shadow-xl my-4 object-contain"
-            />
+          video: ({ src, poster, ...props }) => {
+            const resolvedSrc = resolveSrc(src);
+            return (
+              <video
+                key={resolvedSrc ?? 'video'}
+                {...props}
+                src={resolvedSrc}
+                poster={resolveSrc(poster)}
+                controls
+                className="max-w-full rounded-2xl shadow-xl my-4 object-contain"
+              />
+            );
+          },
+          audio: ({ src, ...props }) => {
+            const resolvedSrc = resolveSrc(src);
+            return (
+              <audio
+                key={resolvedSrc ?? 'audio'}
+                {...props}
+                src={resolvedSrc}
+                controls
+                className="max-w-full my-4"
+              />
+            );
+          },
+          source: ({ src, ...props }) => (
+            <ResolvedSource {...props} src={resolveSrc(src)} />
           ),
+          embed: ({ src, ...props }) => {
+            const resolvedSrc = resolveSrc(src);
+            return (
+              <embed
+                key={resolvedSrc ?? 'embed'}
+                {...props}
+                src={resolvedSrc}
+                className="max-w-full rounded-xl shadow-md my-4"
+              />
+            );
+          },
+          iframe: ({ src, ...props }) => {
+            const resolvedSrc = resolveSrc(src);
+            return (
+              <iframe
+                key={resolvedSrc ?? 'iframe'}
+                {...props}
+                src={resolvedSrc}
+                className="max-w-full rounded-xl shadow-md my-4 border-0"
+              />
+            );
+          },
           button: ({ children, style: btnStyle, ...props }) => (
             <button
               {...props}
@@ -309,7 +357,7 @@ export const SlideContent: React.FC<SlideContentProps> = ({
           img: ({ src, alt, ...props }) => (
             <img
               {...props}
-              src={src}
+              src={resolveSrc(src)}
               alt={alt || ''}
               className="max-w-full h-auto rounded-xl shadow-md my-4 object-contain"
             />

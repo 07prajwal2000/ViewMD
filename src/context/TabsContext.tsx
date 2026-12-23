@@ -53,6 +53,7 @@ interface TabsContextType {
   saveActiveFile: (targetPane?: PaneType) => Promise<boolean>;
   openFileFromDisk: () => Promise<void>;
   setTabPluginId: (tabId: string, pluginId: string) => void;
+  setTabAssetDirHandle: (tabId: string, dirHandle: FileSystemDirectoryHandle | null) => void;
   createNewInMemoryFile: (fileName?: string, initialContent?: string | Blob, originUrl?: string) => TabItem;
   createNewPresentationDeck: (deckName?: string) => TabItem;
   loadFromUrl: (url: string) => Promise<boolean>;
@@ -859,6 +860,16 @@ Add your slides here with standard Markdown, layout directives, or code!
     setSecondaryTabs(updateTabs);
   }, []);
 
+  const setTabAssetDirHandle = useCallback(
+    (tabId: string, dirHandle: FileSystemDirectoryHandle | null) => {
+      const updateTabs = (tabs: TabItem[]) =>
+        tabs.map((t) => (t.id === tabId ? { ...t, assetDirHandle: dirHandle } : t));
+      setPrimaryTabs(updateTabs);
+      setSecondaryTabs(updateTabs);
+    },
+    []
+  );
+
   return (
     <TabsContext.Provider
       value={{
@@ -888,6 +899,7 @@ Add your slides here with standard Markdown, layout directives, or code!
         saveActiveFile,
         openFileFromDisk,
         setTabPluginId,
+        setTabAssetDirHandle,
         createNewInMemoryFile,
         createNewPresentationDeck,
         loadFromUrl,

@@ -18,6 +18,41 @@ export async function openDirectoryPicker(): Promise<FileSystemDirectoryHandle |
   }
 }
 
+export async function openAssetDirectoryPicker(
+  startIn?: FileSystemHandle | null
+): Promise<FileSystemDirectoryHandle | null> {
+  if (!('showDirectoryPicker' in window)) {
+    throw new Error('Your browser does not support the File System Access API. Please use Chrome, Edge, or Brave.');
+  }
+
+  const picker = (
+    window as unknown as {
+      showDirectoryPicker: (options?: unknown) => Promise<FileSystemDirectoryHandle>;
+    }
+  ).showDirectoryPicker;
+
+  try {
+    if (startIn) {
+      try {
+        return await picker({ mode: 'read', startIn });
+      } catch (err: unknown) {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          return null;
+        }
+        if (!(err instanceof TypeError)) {
+          throw err;
+        }
+      }
+    }
+    return await picker({ mode: 'read' });
+  } catch (err: unknown) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      return null; // User cancelled
+    }
+    throw err;
+  }
+}
+
 export async function openFilePicker(): Promise<FileSystemFileHandle[] | null> {
   if (!('showOpenFilePicker' in window)) {
     throw new Error('Your browser does not support the File System Access API. Please use Chrome, Edge, or Brave.');

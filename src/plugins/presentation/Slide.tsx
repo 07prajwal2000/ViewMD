@@ -27,6 +27,7 @@ export interface SlideProps {
   strokes?: PenStroke[];
   onAddStroke?: (stroke: PenStroke) => void;
   penRevision?: number;
+  resolveAssetUrl?: (src: string | undefined) => string | undefined;
   className?: string;
   style?: React.CSSProperties;
 }
@@ -45,6 +46,7 @@ export const Slide: React.FC<SlideProps> = ({
   strokes,
   onAddStroke,
   penRevision = 0,
+  resolveAssetUrl,
   className = '',
   style,
 }) => {
@@ -122,6 +124,12 @@ export const Slide: React.FC<SlideProps> = ({
   // Layout resolution
   const layout = slide.directives?.layout ?? 'default';
   const splitMedia = slide.splitMedia;
+  const resolvedBgSrc = bgMedia
+    ? (resolveAssetUrl ? resolveAssetUrl(bgMedia.src) : bgMedia.src)
+    : undefined;
+  const resolvedSplitSrc = splitMedia
+    ? (resolveAssetUrl ? resolveAssetUrl(splitMedia.src) : splitMedia.src)
+    : undefined;
 
   const renderContent = () => {
     // 1. Split Layout (with splitMedia)
@@ -137,6 +145,7 @@ export const Slide: React.FC<SlideProps> = ({
             slide={slide}
             theme={theme}
             fontScale={effectiveFontScale}
+            resolveAssetUrl={resolveAssetUrl}
           />
         </div>
       );
@@ -146,15 +155,17 @@ export const Slide: React.FC<SlideProps> = ({
           key="media-col"
           className="w-[42%] h-full flex items-center justify-center overflow-hidden"
         >
-          <img
-            src={splitMedia.src}
-            alt={splitMedia.alt}
-            referrerPolicy="no-referrer"
-            crossOrigin="anonymous"
-            loading="eager"
-            className="max-h-full max-w-full rounded-2xl object-contain shadow-2xl"
-            style={{ opacity: splitMedia.opacity ?? 1 }}
-          />
+          {resolvedSplitSrc && (
+            <img
+              src={resolvedSplitSrc}
+              alt={splitMedia.alt}
+              referrerPolicy="no-referrer"
+              crossOrigin="anonymous"
+              loading="eager"
+              className="max-h-full max-w-full rounded-2xl object-contain shadow-2xl"
+              style={{ opacity: splitMedia.opacity ?? 1 }}
+            />
+          )}
         </div>
       );
 
@@ -173,6 +184,7 @@ export const Slide: React.FC<SlideProps> = ({
             slide={slide}
             theme={theme}
             fontScale={effectiveFontScale}
+            resolveAssetUrl={resolveAssetUrl}
           />
         </div>
       );
@@ -186,6 +198,7 @@ export const Slide: React.FC<SlideProps> = ({
             slide={slide}
             theme={theme}
             fontScale={effectiveFontScale}
+            resolveAssetUrl={resolveAssetUrl}
           />
         </div>
       );
@@ -198,6 +211,7 @@ export const Slide: React.FC<SlideProps> = ({
           slide={slide}
           theme={theme}
           fontScale={effectiveFontScale}
+          resolveAssetUrl={resolveAssetUrl}
         />
       </div>
     );
@@ -227,11 +241,11 @@ export const Slide: React.FC<SlideProps> = ({
         }}
       >
         {/* Full-bleed background media if present */}
-        {bgMedia && (
+        {bgMedia && resolvedBgSrc && (
           <div
             className="absolute inset-0 z-0 bg-cover bg-center pointer-events-none select-none"
             style={{
-              backgroundImage: `url("${bgMedia.src}")`,
+              backgroundImage: `url("${resolvedBgSrc}")`,
               opacity: bgMedia.opacity,
             }}
           />
